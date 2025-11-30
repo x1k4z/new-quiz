@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KahootX</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Montserrat','Arial',sans-serif;background:#46178f;overflow-x:hidden;}
+.container{width:100%;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.quiz{width:100%;max-width:900px;background:#fff;border-radius:20px;padding:40px;box-shadow:0 10px 30px rgba(0,0,0,0.3);}
+.screen{display:none;text-align:center;}
+.screen.active{display:block;}
+.btn{background:#46178f;color:#fff;border:0;padding:15px 40px;border-radius:25px;font-size:20px;font-weight:bold;cursor:pointer;transition:.3s;}
+.btn:hover{background:#5a1fb3;}
+.progress{height:8px;background:#ddd;border-radius:8px;margin-bottom:25px;overflow:hidden;}
+.progress-fill{height:100%;background:#46178f;width:0;transition:.3s;}
+.qnum{color:#46178f;font-size:20px;font-weight:bold;margin-bottom:10px;}
+.qtext{font-size:26px;font-weight:700;color:#333;margin-bottom:25px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;margin-bottom:20px;}
+.opt{padding:18px;border-radius:12px;font-size:18px;font-weight:600;cursor:pointer;border:3px solid transparent;transition:.3s;color:#fff;}
+.opt.selected{border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,0.6);}
+.red{background:#e21b3c}.blue{background:#1368ce}.yellow{background:#ffa602}.green{background:#26890c}.purple{background:#7b2cbf}.orange{background:#ff6b35}
+textarea{width:100%;padding:15px;font-size:18px;border:2px solid #ddd;border-radius:10px;min-height:120px;margin-bottom:20px;}
+textarea:focus{border-color:#46178f;outline:none;}
+.nav{display:flex;justify-content:space-between;margin-top:20px;}
+.nav button{background:#46178f;color:#fff;border:0;padding:12px 28px;border-radius:20px;font-size:16px;font-weight:bold;cursor:pointer;}
+.nav button:disabled{background:#bbb;cursor:not-allowed;}
+.score{font-size:70px;font-weight:800;color:#26890c;margin:25px 0;}
+.review{display:none;text-align:left;margin-top:30px;max-height:400px;overflow-y:auto;background:#f9f9f9;padding:20px;border-radius:10px;}
+.item{background:#fff;padding:15px;border-radius:8px;border-left:4px solid #ddd;margin-bottom:15px;}
+.item.correct{border-left-color:#26890c;}
+.item.incorrect{border-left-color:#e21b3c;}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="quiz">
+
+<div class="screen active" id="start">
+<h1 style="font-size:46px;color:#46178f;margin-bottom:15px;">KahootX</h1>
+<p style="font-size:22px;color:#555;margin-bottom:30px;">15 вопросов</p>
+<button class="btn" aria-label="Начать" onclick="startQuiz()">Начать</button>
+</div>
+
+<div class="screen" id="game">
+<div class="progress"><div class="progress-fill" id="pfill"></div></div>
+<div class="qnum" id="qnum"></div>
+<div class="qtext" id="qtext"></div>
+<div id="answers"></div>
+<div class="nav">
+<button onclick="prev()" id="prev" aria-label="Назад">← Назад</button>
+<button onclick="next()" id="next" aria-label="Далее">Далее →</button>
+</div>
+</div>
+
+<div class="screen" id="result">
+<h2 style="font-size:40px;color:#46178f;">Готово!</h2>
+<div class="score" id="score"></div>
+<div id="msg" style="font-size:22px;color:#555;margin-bottom:25px;"></div>
+<button class="btn" aria-label="Просмотр" onclick="showReview()">Ответы</button>
+<button class="btn" style="margin-left:10px;background:#26890c;" onclick="restart()" aria-label="Снова">Снова</button>
+<div class="review" id="review"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+const q=[
+{t:"multiple",q:"Причина почему вы здесь?",o:[
+["A","Проверить, везде ли убрана пыль","red"],
+["B","Положить плитку","blue"],
+["C","Покурить со Стивом","yellow"],
+["D","Майкл хотел в садик","green"],
+["E","Посмотреть как там стрижка","purple"],
+["F","Попить пивка","orange"]
+],c:["A","B","C","D","E","F"]},
+
+{t:"single",q:"Любимый плейс для покушать у Ксюши?",o:[
+["A","StPatrick","red"],
+["B","ShaurmaKebab","blue"],
+["C","Little Japan","yellow"],
+["D","Selver või Prisma toitlustus","green"]
+],c:["C"]},
+
+{t:"single",q:"Какой любимый цвет у Ксюши?",o:[
+["A","Синий","red"],
+["B","Сиреневый","blue"],
+["C","Красный","yellow"],
+["D","Бирюзовый","green"],
+["E","Бордовый","purple"],
+["F","Черный","orange"]
+],c:["D"]},
+
+{t:"single",q:"В каком клубе работает Ксюша?",o:[
+["A","SK Nord","red"],
+["B","RG Dristal","blue"],
+["C","VK Piruett","yellow"],
+["D","RG Crystal","green"]
+],c:["D"]},
+
+{t:"single",q:"Любимое блюдо у Ксюши?",o:[
+["A","Том ям","red"],
+["B","Солянка","blue"],
+["C","Суши","yellow"],
+["D","Prisma toitlustus","green"]
+],c:["B"]},
+
+{t:"multiple",q:"Что Ксюша говорит чаще всего на работе?",o:[
+["A","Блять, заебали","red"],
+["B","По машинам!","blue"],
+["C","Сначала покурим?","yellow"],
+["D","А нахер они не хотят пойти?","green"]
+],c:["A","B","C","D"]},
+
+{t:"single",q:"Правда ли что Ксюша засыпает за пару минут?",o:[
+["A","True","red"],
+["B","False","blue"]
+],c:["A"]},
+
+{t:"single",q:"В играх Ксюша использует ник xXxNAGIBATOR666xXx?",o:[
+["A","True","red"],
+["B","False","blue"]
+],c:["B"]},
+
+{t:"multiple",q:"В каких местах работала Ксюша?",o:[
+["A","CircleK","red"],
+["B","McDonalds","blue"],
+["C","Клининг","yellow"],
+["D","OnlyFans","green"],
+["E","Ресторан","purple"],
+["F","Парк аттракционов","orange"]
+],c:["A","E","F"]},
+
+{t:"single",q:"Какое любимое время года у Ксюши?",o:[
+["A","Лето","red"],
+["B","Осень","blue"],
+["C","Зима","yellow"],
+["D","Весна","green"]
+],c:["C"]},
+
+{t:"text",q:"Если бы Ксюша была геймером, то какой бы ник у нее был бы?",c:["any"]},
+
+{t:"single",q:"Какой девиз у Ксюши по жизни?",o:[
+["A","Бей и беги","red"],
+["B","Не ищи момента, создавай его сам","blue"],
+["C","Живем один раз","yellow"],
+["D","Меньше знаешь, крепче спишь","green"]
+],c:["C"]},
+
+{t:"single",q:"Какое качество Ксюша ценит в себе больше всего?",o:[
+["A","Искренность","red"],
+["B","Лидерство","blue"],
+["C","Харизма","yellow"],
+["D","Двуглавая икроножная мышца","green"]
+],c:["A"]},
+
+{t:"text",q:"Какие качества вы больше всего цените в Ксюше?",c:["any"]},
+
+{t:"text",q:"Напишите пожелание для Ксюши",c:["any"]}
+];
+
+let i=0,ans=Array(q.length).fill(null);
+
+function startQuiz(){
+document.getElementById("start").classList.remove("active");
+document.getElementById("game").classList.add("active");
+show(0);
+}
+
+function show(n){
+i=n;
+let qq=q[n];
+document.getElementById("qnum").textContent=`Вопрос ${n+1} из ${q.length}`;
+document.getElementById("qtext").textContent=qq.q;
+document.getElementById("pfill").style.width=((n+1)/q.length*100)+"%";
+let box=document.getElementById("answers");
+box.innerHTML="";
+if(qq.t==="text"){
+let t=document.createElement("textarea");
+t.value=ans[n]||"";
+t.oninput=e=>ans[n]=e.target.value;
+box.appendChild(t);
+}else{
+let g=document.createElement("div");
+g.className="grid";
+qq.o.forEach(o=>{
+let d=document.createElement("div");
+d.className="opt "+o[2];
+if(qq.t==="multiple"&&ans[n]&&ans[n].includes(o[0]))d.classList.add("selected");
+if(qq.t==="single"&&ans[n]===o[0])d.classList.add("selected");
+d.textContent=o[0]+") "+o[1];
+d.onclick=()=>sel(o[0]);
+g.appendChild(d);
+});
+box.appendChild(g);
+}
+document.getElementById("prev").disabled=n===0;
+document.getElementById("next").textContent=n===q.length-1?"Завершить":"Далее →";
+}
+
+function sel(l){
+let qq=q[i];
+if(qq.t==="multiple"){
+if(!ans[i])ans[i]=[];
+ans[i].includes(l)?ans[i]=ans[i].filter(x=>x!==l):ans[i].push(l);
+}else ans[i]=l;
+show(i);
+}
+
+function next(){
+if(i<q.length-1)show(i+1); else finish();
+}
+function prev(){if(i>0)show(i-1);}
+
+function finish(){
+let s=0;
+q.forEach((qq,k)=>{
+let a=ans[k];
+if(qq.t==="text"){if(a&&a.trim()!=="")s++}
+else if(qq.t==="single"){if(qq.c.includes(a))s++}
+else{
+let cs=new Set(qq.c),us=new Set(a||[]);
+if(cs.size===us.size&&[...cs].every(x=>us.has(x)))s++;
+}
+});
+document.getElementById("game").classList.remove("active");
+document.getElementById("result").classList.add("active");
+document.getElementById("score").textContent=s+"/"+q.length;
+let p=s/q.length*100,m="";
+if(p===100)m="Идеально!";
+else if(p>=80)m="Отлично!";
+else if(p>=60)m="Хорошо!";
+else if(p>=40)m="Нормально!";
+else m="Можно лучше!";
+document.getElementById("msg").textContent=m;
+}
+
+function showReview(){
+let r=document.getElementById("review");
+r.style.display="block";
+r.innerHTML="";
+q.forEach((qq,k)=>{
+let a=ans[k],ok=false,ca="",ua="";
+if(qq.t==="text"){
+ok=a&&a.trim()!=="";
+ca="Любой";
+ua=a||"—";
+}else if(qq.t==="single"){
+ok=qq.c.includes(a);
+let co=qq.o.find(o=>qq.c.includes(o[0]));
+let uo=qq.o.find(o=>o[0]===a);
+ca=co?co[0]+") "+co[1]:"";
+ua=uo?uo[0]+") "+uo[1]:"—";
+}else{
+let cs=new Set(qq.c),us=new Set(a||[]);
+ok=cs.size===us.size&&[...cs].every(x=>us.has(x));
+ca=qq.o.filter(o=>qq.c.includes(o[0])).map(o=>o[0]+") "+o[1]).join(", ");
+ua=a?qq.o.filter(o=>a.includes(o[0])).map(o=>o[0]+") "+o[1]).join(", "):"—";
+}
+let d=document.createElement("div");
+d.className="item "+(ok?"correct":"incorrect");
+d.innerHTML=`<div style="font-weight:bold;margin-bottom:5px;">${k+1}. ${qq.q}</div>
+<div>${ok?"✓":"✗"} Ваш ответ: ${ua}</div>
+${qq.t!=="text"&&!ok?`<div>✓ Правильно: ${ca}</div>`:""}`;
+r.appendChild(d);
+});
+}
+
+function restart(){
+i=0;ans=Array(q.length).fill(null);
+document.getElementById("result").classList.remove("active");
+document.getElementById("review").style.display="none";
+document.getElementById("start").classList.add("active");
+}
+</script>
+</body>
+</html>
